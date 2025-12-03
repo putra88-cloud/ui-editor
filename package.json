@@ -1,0 +1,51 @@
+{
+  "name": "documenteditor",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@syncfusion/ej2-base": "28.2.12",
+    "@syncfusion/ej2-buttons": "28.2.7",
+    "@syncfusion/ej2-documenteditor": "28.2.12",
+    "@syncfusion/ej2-lists": "28.2.3",
+    "@syncfusion/ej2-navigations": "28.2.12",
+    "@syncfusion/ej2-react-base": "28.2.7",
+    "@syncfusion/ej2-react-documenteditor": "28.2.12",
+    "@syncfusion/ej2-react-popups": "28.2.9",
+    "@syncfusion/ej2-splitbuttons": "28.2.3",
+    "@tanstack/react-query": "^5.90.10",
+    "react": "18.1.0",
+    "react-dom": "18.1.0",
+    "y-indexeddb": "^9.0.12",
+    "y-websocket": "^3.0.0",
+    "yjs": "^13.6.27"
+  },
+  "scripts": {
+    "start": "webpack serve --config webpack.config.js --env development",
+    "build": "webpack --config webpack.config.js --env production",
+    "build:standalone": "webpack --config webpack.config.js --env production --env standalone=true"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.4",
+    "@babel/preset-env": "^7.28.3",
+    "@babel/preset-react": "^7.27.1",
+    "babel-loader": "^10.0.0",
+    "css-loader": "^7.1.2",
+    "html-webpack-plugin": "^5.6.4",
+    "style-loader": "^4.0.0",
+    "webpack": "^5.102.0",
+    "webpack-cli": "^6.0.1",
+    "webpack-dev-server": "^5.2.2"
+  }
+}
