@@ -163,9 +163,7 @@ const TableFormatView = () => {
     const finalSfdt = replaceVariablesWithSfdtBlocks(JSON.parse(sfdt), variables);
 
     try {
-      // editor.open(sfdt);
       editor.open(finalSfdt);
-      //editor.open(JSON.stringify(finalSfdt));
     } catch (err) {
       console.error("Gagal open SFDT setelah replace:", err);
     }

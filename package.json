@@ -8,6 +8,7 @@
     "@syncfusion/ej2-documenteditor": "28.2.12",
     "@syncfusion/ej2-lists": "28.2.3",
     "@syncfusion/ej2-navigations": "28.2.12",
+    "@syncfusion/ej2-pdf-export": "^33.2.4",
     "@syncfusion/ej2-react-base": "28.2.7",
     "@syncfusion/ej2-react-documenteditor": "28.2.12",
     "@syncfusion/ej2-react-popups": "28.2.9",
