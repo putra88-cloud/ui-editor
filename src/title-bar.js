@@ -1,6 +1,15 @@
 import { createElement } from '@syncfusion/ej2-base';
 import { Button } from '@syncfusion/ej2-buttons';
 import { DropDownButton } from '@syncfusion/ej2-splitbuttons';
+// Tambahan: dependency untuk ekspor PDF (client-side).
+// Install: npm install @syncfusion/ej2-pdf-export
+import {
+    PdfBitmap,
+    PdfDocument,
+    PdfPageOrientation,
+    PdfPageSettings,
+    SizeF,
+} from '@syncfusion/ej2-pdf-export';
 /**
  * Represents document editor title bar.
  */
@@ -67,6 +76,7 @@ export class TitleBar {
             { text: 'Word Document (*.docx)', id: 'word' },
             { text: 'Word Template (*.dotx)', id: 'dotx' },
             { text: 'Plain Text (*.txt)', id: 'txt' },
+            { text: 'PDF Document (*.pdf)', id: 'pdf' }, // <- TAMBAHAN: opsi PDF
         ];
         // tslint:disable-next-line:max-line-length
         this.export = this.addButton('e-de-icon-Download e-de-padding-right', downloadText, btnStyles, 'documenteditor-share', downloadToolTip, true, items);
@@ -88,6 +98,8 @@ export class TitleBar {
         document.getElementById('documenteditor-share-popup').querySelectorAll('li')[2].setAttribute('title', 'Download a copy of this document to your computer as a DOTX file.');
         // tslint:disable-next-line:max-line-length
         document.getElementById('documenteditor-share-popup').querySelectorAll('li')[3].setAttribute('title', 'Download a copy of this document to your computer as a TXT file.');
+        // tslint:disable-next-line:max-line-length
+        document.getElementById('documenteditor-share-popup').querySelectorAll('li')[4].setAttribute('title', 'Download a copy of this document to your computer as a PDF file.'); // <- TAMBAHAN
     }
     wireEvents = () => {
         this.print.element.addEventListener('click', this.onPrint);
@@ -153,7 +165,6 @@ export class TitleBar {
         this.dialogComponent.hide();
     };
     onExportClick = (args) => {
-        console.log(args)
         let value = args.item.id;
         switch (value) {
             case 'word':
@@ -168,11 +179,56 @@ export class TitleBar {
             case 'dotx':
                 this.save('Dotx');
                 break;
+            case 'pdf': // <- TAMBAHAN: PDF tidak lewat save(), pakai method khusus
+                this.exportAsPdf();
+                break;
         }
     };
     save = (format) => {
         // tslint:disable-next-line:max-line-length
         this.documentEditor.save(this.documentEditor.documentName === '' ? 'sample' : this.documentEditor.documentName, format);
     };
+    // TAMBAHAN: ekspor PDF client-side.
+    // Tiap halaman dirender jadi image lalu disusun ke PDF (mirip "print as PDF").
+    // Catatan: teks pada PDF hasil ini TIDAK bisa di-search karena berbasis gambar.
+    exportAsPdf = () => {
+        let editor = this.documentEditor;
+        if (!editor) {
+            return;
+        }
+        let pageCount = editor.pageCount;
+        let pdfDocument = new PdfDocument();
+        // tingkatkan ketajaman rasterisasi (opsional; 2 = lebih tajam, file lebih besar)
+        editor.documentEditorSettings.printDevicePixelRatio = 2;
+        let loadedPage = 0;
+        for (let i = 1; i <= pageCount; i++) {
+            // jeda agar tiap halaman selesai dirender sebelum diekspor
+            setTimeout(() => {
+                let format = 'image/jpeg';
+                let image = editor.exportAsImage(i, format);
+                image.onload = () => {
+                    let imageHeight = parseInt(image.style.height.toString().replace('px', ''), 10);
+                    let imageWidth = parseInt(image.style.width.toString().replace('px', ''), 10);
+                    let section = pdfDocument.sections.add();
+                    let settings = new PdfPageSettings(0);
+                    settings.orientation = imageWidth > imageHeight
+                        ? PdfPageOrientation.Landscape
+                        : PdfPageOrientation.Portrait;
+                    settings.size = new SizeF(imageWidth, imageHeight);
+                    section.setPageSettings(settings);
+                    let page = section.pages.add();
+                    let graphics = page.graphics;
+                    let imageStr = image.src.replace('data:image/jpeg;base64,', '');
+                    let pdfImage = new PdfBitmap(imageStr);
+                    graphics.drawImage(pdfImage, 0, 0, imageWidth, imageHeight);
+                    loadedPage++;
+                    if (loadedPage === pageCount) {
+                        let name = editor.documentName === '' ? 'sample' : editor.documentName;
+                        pdfDocument.save(name + '.pdf');
+                        pdfDocument.destroy();
+                    }
+                };
+            }, 500);
+        }
+    };
 }
-

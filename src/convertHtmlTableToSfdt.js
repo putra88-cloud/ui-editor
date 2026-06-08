@@ -1,66 +1,103 @@
-export function convertHtmlTableToSfdt(htmlString) {
+export function convertHtmlTableToSfdt(htmlString, contentWidth = 468) {
+
   const parser = new DOMParser();
   const doc = parser.parseFromString(htmlString, "text/html");
 
   const table = doc.querySelector("table");
   if (!table) return null;
 
-  const rows = [];
-  const grid = [];
+  const trs = [...table.querySelectorAll("tr")];
+  if (!trs.length) return null;
 
-  const trs = table.querySelectorAll("tr");
+  const colCount = Math.max(
+    ...trs.map((tr) => tr.querySelectorAll("td, th").length)
+  );
+  if (!colCount) return null;
 
-  trs.forEach((tr, rowIndex) => {
-    const tds = tr.querySelectorAll("td, th");
-    const cells = [];
+  const baseWidth = Math.floor(contentWidth / colCount);
+  const widthOf = (ci) =>
+    ci === colCount - 1 ? contentWidth - baseWidth * (colCount - 1) : baseWidth;
 
-    // → Buat grid hanya satu kali (row pertama)
-    if (rowIndex === 0) {
-      tds.forEach(() => grid.push(180)); // default width kolom
-    }
+  const grd = Array.from({ length: colCount }, (_, i) => widthOf(i));
 
-    tds.forEach((td) => {
+  const rows = trs.map((tr) => {
+    const tds = [...tr.querySelectorAll("td, th")];
+
+    const cells = tds.map((td, ci) => {
+      const w = widthOf(ci);
+      const isHeader = td.tagName === "TH";
       const text = td.textContent.trim();
 
-      cells.push({
+      return {
         b: [
           {
             i: [
               {
                 tlp: text,
                 cf: {
-                  bold: td.tagName === "TH" ? true : false,
-                  fontSize: 12
-                }
-              }
-            ]
-          }
-        ]
-      });
+                  b: isHeader,
+                  bi: false,
+                  ff: "Times New Roman",
+                  ffa: "Times New Roman",
+                  ffnfe: "Times New Roman",
+                  fsz: 12,
+                },
+              },
+            ],
+            cf: { b: isHeader, fsz: 12 },
+            pf: { bdrs: {}, lif: {}, lin: 0, stn: "Normal", ta: 0, fin: 0 },
+          },
+        ],
+        ci,
+        tcpr: {
+          bdrs: { bt: {}, dd: {}, du: {}, h: {}, lt: {}, rg: {}, tp: {}, v: {} },
+          colsp: 1,
+          cw: w,
+          pw: w,
+          pwt: 2,
+          rwsp: 1,
+          sd: {},
+        },
+      };
     });
 
-    rows.push({
+    return {
       c: cells,
-      trpr: { h: 1 } // row properties minimal
-    });
+      trpr: {
+        bdrs: { bt: {}, dd: {}, du: {}, h: {}, lt: {}, rg: {}, tp: {}, v: {} },
+        ga: 0,
+        gb: 0,
+        h: 1,
+        ht: 0,
+      },
+    };
   });
 
   return {
     tbl: {
-      grid,
+      colc: colCount,
+      grd,
       r: rows,
-      tableFormat: {
-        borders: {
-          top: { lineWidth: 1 },
-          bottom: { lineWidth: 1 },
-          left: { lineWidth: 1 },
-          right: { lineWidth: 1 },
-          horizontal: { lineWidth: 1 },
-          vertical: { lineWidth: 1 }
+      tblpr: {
+        auft: 0,
+        bdrs: {
+          tp: { ls: 0, lw: 0.5 },
+          bt: { ls: 0, lw: 0.5 },
+          dd: {},
+          du: {},
+          lt: { ls: 0, lw: 0.5 },
+          rg: { ls: 0, lw: 0.5 },
+          h: { ls: 0, lw: 0.5 },
+          v: { ls: 0, lw: 0.5 },
         },
-        cellSpacing: 0,
-        leftIndent: 0
-      }
-    }
+        lin: 0,
+        bm: 0,
+        lm: 5.4,
+        pwt: 0,
+        rm: 5.4,
+        sd: {},
+        tm: 0,
+      },
+    },
   };
 }

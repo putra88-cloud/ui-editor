@@ -32,6 +32,9 @@ module.exports = (env = {}) => {
       static: path.resolve(__dirname, 'dist'),
       hot: true,
       headers: { 'Access-Control-Allow-Origin': '*' },
+      allowedHosts: 'all',
+      host: '0.0.0.0',
+      historyApiFallback: true,
     },
     output: {
       publicPath: 'auto',
