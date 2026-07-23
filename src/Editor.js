@@ -16,6 +16,7 @@ DocumentEditorContainerComponent.Inject(Toolbar);
 const TableFormatView = () => {
   const container = useRef(null);
   const dropTargetRef = useRef(null);
+  const imageInputRef = useRef(null);
   let titleBar;
   const hostUrl =
     "https://services.syncfusion.com/react/production/api/documenteditor/";
@@ -277,6 +278,17 @@ const TableFormatView = () => {
     // toolbar save handler
     // ----------------------------
     const handleToolbarClick = (args) => {
+        // Tombol Insert Gambar custom (icon Image di toolbar atas)
+        if (args?.item?.id === "insert_image_custom") {
+          triggerImageUpload();
+          return;
+        }
+
+        // Hanya tombol Save yang boleh menyimpan
+        if (args?.item?.id && args.item.id !== "save") {
+          return;
+        }
+
         if (templateId) {
           const sfdt = container.current.documentEditor.serialize();
           const data = {
@@ -368,13 +380,16 @@ const TableFormatView = () => {
       true
     );
 
-    // Hilangkan tombol bawaan New & Open
+    // Hilangkan tombol bawaan New, Open, dan Image (dropdown bawaan)
     const toolbar = container.current.toolbarModule;
     toolbar.toolbar.items = toolbar.toolbar.items.filter(
-      (item) => item.text !== "New" && item.text !== "Open"
+      (item) =>
+        item.text !== "New" &&
+        item.text !== "Open" &&
+        item.id !== "container_toolbar_image"
     );
 
-    // Tambahkan tombol custom Save di posisi pertama
+    // Tambahkan tombol custom Save + Insert Gambar (icon & label Image tetap)
     toolbar.toolbar.addItems(
       [
         {
@@ -382,6 +397,12 @@ const TableFormatView = () => {
           text: "Save",
           tooltipText: "Save SFDT",
           prefixIcon: "e-save",
+        },
+        {
+          id: "insert_image_custom",
+          text: "Image",
+          tooltipText: "Insert Gambar",
+          prefixIcon: "e-de-ctnr-image",
         },
       ],
       0
@@ -398,6 +419,77 @@ const TableFormatView = () => {
         }
       }, 50);
   }, []);
+
+  // ----------------------------
+  // Fitur Insert Gambar ke body page
+  // ----------------------------
+  // Membuka file picker
+  const triggerImageUpload = () => {
+    const editorInstance = container.current?.documentEditor;
+    if (!editorInstance) {
+      alert("Editor belum siap.");
+      return;
+    }
+    imageInputRef.current?.click();
+  };
+
+  // Setelah file dipilih: baca -> base64 -> hitung dimensi -> insert di kursor
+  const handleImageSelected = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("File yang dipilih bukan gambar.");
+      e.target.value = "";
+      return;
+    }
+
+    const editorInstance = container.current?.documentEditor;
+    if (!editorInstance) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result; // data URL: data:image/...;base64,....
+
+      // Ambil dimensi asli untuk menjaga rasio, lalu skala agar muat di halaman
+      const img = new Image();
+      img.onload = () => {
+        // Lebar area konten halaman (px) — batasi agar tidak melebihi margin
+        const maxWidth = 500;
+        let width = img.naturalWidth || maxWidth;
+        let height = img.naturalHeight || maxWidth;
+
+        if (width > maxWidth) {
+          const ratio = maxWidth / width;
+          width = maxWidth;
+          height = Math.round(height * ratio);
+        }
+
+        try {
+          editorInstance.focusIn();
+          // insertImage(base64, width, height)
+          editorInstance.editor.insertImage(base64, width, height);
+        } catch (err) {
+          console.error("Gagal insert gambar:", err);
+          alert("Gagal menyisipkan gambar.");
+        }
+      };
+      img.onerror = () => {
+        // Fallback: tetap insert tanpa dimensi eksplisit
+        try {
+          editorInstance.focusIn();
+          editorInstance.editor.insertImage(base64);
+        } catch (err) {
+          console.error("Gagal insert gambar (fallback):", err);
+        }
+      };
+      img.src = base64;
+    };
+    reader.readAsDataURL(file);
+
+    // reset agar file yang sama bisa dipilih lagi
+    e.target.value = "";
+  };
 
   // ----------------------------
   // Fitur Tambah Variabel
@@ -580,6 +672,15 @@ const TableFormatView = () => {
             >
             🔄 Render Nilai Variabel
             </button>
+
+            {/* Input file tersembunyi — dipicu oleh tombol Image di toolbar atas */}
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: "none" }}
+              onChange={handleImageSelected}
+            />
       </div>
         
   
